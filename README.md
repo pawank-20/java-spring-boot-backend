@@ -1,34 +1,52 @@
-# Understanding the code
-## Setup Instructions 
-- To run the project : `.\mvnw.cmd spring-boot:run`
-- To run the tests : `.\mvnw.cmd test`
+# Slow: Task API
 
+Spring Boot 4 / Java 21 REST API with MongoDB, JWT-in-cookie auth, CSRF protection, Swagger docs and Actuator health checks.
 
-### understanding the project strucutre.
+## Setup Instructions
+1. A MongoDB instance must be reachable (default `mongodb://localhost:27017/slow`, override with `MONGODB_URI`).
+2. **`JWT_SECRET` is required** (at least 32 bytes). There is no default; the app refuses to start without it.
+   Put it in a git-ignored `.env` file (the VS Code launch config reads it) or export it:
+   ```
+   JWT_SECRET=<long random string>
+   ```
+   PowerShell: `$env:JWT_SECRET = "<long random string>"`
+3. Run the app: `.\mvnw.cmd spring-boot:run`
+4. Run the tests: `.\mvnw.cmd test` (Docker must be running; the repository tests use Testcontainers. Tests use their own key from `src/test/resources/config/application.properties`.)
 
-- src/main/java
+Swagger UI: http://localhost:8080/swagger-ui.html
 
-    Your application’s Java source code. Controllers and other Java classes will go here.
+## Project structure
 
-- src/main/resources
+```
+src/main/java/com/example/slow
+├── SlowApplication.java
+├── auth/      AuthController, AuthService, AppUser, UserRepository,
+│              RegisterRequest / LoginRequest (records), CookieJwtBearerTokenResolver
+├── task/      TaskController, TaskService, TaskWorkflowService, Task, TaskRepository,
+│              TaskRequest (record), TaskAuditEvent/Repository,
+│              InvalidTaskIdException, TaskNotFoundException, TaskInterceptor
+├── config/    SecurityConfig, WebConfig, MongoTransactionConfig
+└── common/    ApiExceptionHandler, RequestIdFilter
+src/main/resources   application.properties
+src/test/java        unit, MockMvc and Testcontainers tests (mirrors the main packages)
+```
 
-    Application configuration and non-Java resources.
+## Error responses
+All errors are JSON of the form `{"error": "<message>"}`, handled in `ApiExceptionHandler`:
 
-- application.properties
-
-    Configuration settings. Currently, it contains only spring.application.name=slow, which names the application.
-- src/test/java
-
-    Automated tests for the application. We will examine the generated test later.
-
-- static and templates
-
-    Places for static files and server-rendered HTML templates. We do not need either for our JSON API right now.
+| Situation | Status |
+|---|---|
+| Bean validation failure (create and update bodies) | 400 |
+| Malformed / missing JSON body | 400 |
+| Malformed task id | 400 |
+| Task missing or owned by someone else | 404 (`TaskNotFoundException`) |
+| Duplicate username (409) / bad login (401) | status set by the `ResponseStatusException` |
+| Anything unexpected | 500 (logged, message hidden) |
 
 ### CSRF protection : 
 Because browsers automatically attach cookies, another website could potentially trick a logged-in browser into sending a request. CSRF protection requires a separate token for state-changing requests.
 
-In the SecurtiyConfig.java see this line : 
+In the config/SecurityConfig.java see this line : 
 ```
 .csrf(csrf -> csrf
     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
@@ -120,10 +138,12 @@ Request
 
 - **Logout doesn't revoke the token.** It only tells the browser to delete the cookie. If someone copied the JWT, it still works until `exp` (up to 1h). There's no denylist or token versioning.
 - **Issuer isn't validated.** `iss=slow-api` is set on login, but the decoder doesn't check it (no `JwtValidators.createDefaultWithIssuer(...)`). Since the token is signed with our own secret, this matters very little right now.
-- **Tasks aren't tied to a user.** `TaskController`/`TaskService` never read the authenticated principal, so any logged-in user can see and change every task. Authentication works, but there's no per-user authorization.
-- **Secret has a hard-coded default** in `application.properties` (`JWT_SECRET` fallback). Fine for local dev, but it must be overridden in any real deployment.
+- **Tasks are scoped per user.** The owner is the JWT subject (`authentication.getName()`); lookups use `findByIdAndOwnerUsername`, so another user's task returns 404.
+- **`JWT_SECRET` has no default.** Startup fails if it is missing or shorter than 32 bytes.
 - **Cookie `secure(false)`** is only for local HTTP. Set it to `true` behind HTTPS.
 - **No refresh token.** When the 1h JWT expires, the user has to log in again.
+- **`TaskWorkflowService`** (task + audit in one Mongo transaction) isn't called by the controller yet, and Mongo transactions need a replica set (a standalone `mongod` will reject them).
+- Not yet done: pagination on `GET /tasks`, login rate limiting, a unique index on `username`, Dockerfile/CI, per-environment profiles, and turning off Swagger in production.
 
 ---
 Summary of the auth flow so far : 

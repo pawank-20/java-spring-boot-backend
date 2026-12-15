@@ -1,4 +1,4 @@
-package com.example.slow;
+package com.example.slow.auth;
 
 import java.util.Optional;
 

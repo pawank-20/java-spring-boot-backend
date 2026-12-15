@@ -1,4 +1,4 @@
-package com.example.slow;
+package com.example.slow.task;
 
 import jakarta.servlet.http.*;
 import org.springframework.web.servlet.HandlerInterceptor;

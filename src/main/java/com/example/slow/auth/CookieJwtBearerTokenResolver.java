@@ -1,4 +1,4 @@
-package com.example.slow;
+package com.example.slow.auth;
 
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.stereotype.Component;

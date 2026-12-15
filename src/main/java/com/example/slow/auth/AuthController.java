@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.auth;
 
 import java.util.Map;
 
@@ -41,7 +41,7 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> register(
             @Valid @RequestBody RegisterRequest request) {
 
-        authService.register(request.username, request.password);
+        authService.register(request.username(), request.password());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "User registered"));
@@ -52,7 +52,7 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request) {
 
         String token = authService.login(
-                request.username, request.password);
+                request.username(), request.password());
 
         ResponseCookie cookie = ResponseCookie
                 .from("ACCESS_TOKEN", token)

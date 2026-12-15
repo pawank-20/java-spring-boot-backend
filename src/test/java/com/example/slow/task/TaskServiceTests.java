@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.task;
 
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +33,7 @@ class TaskServiceTests {
     }
 
     @Test
-    void returnsNullForMissingTask() {
+    void throwsForMissingTask() {
         TaskRepository repository =
                 org.mockito.Mockito.mock(TaskRepository.class);
 
@@ -42,8 +42,16 @@ class TaskServiceTests {
         org.mockito.Mockito.when(repository.findByIdAndOwnerUsername("507f1f77bcf86cd799439012", "alice"))
                 .thenReturn(java.util.Optional.empty());
 
-        Task found = service.findById("507f1f77bcf86cd799439012", "alice");
+        assertThrows(TaskNotFoundException.class,
+                () -> service.findById("507f1f77bcf86cd799439012", "alice"));
+    }
 
-        assertNull(found);
+    @Test
+    void rejectsMalformedId() {
+        TaskService service = new TaskService(
+                org.mockito.Mockito.mock(TaskRepository.class));
+
+        assertThrows(InvalidTaskIdException.class,
+                () -> service.findById("not-an-id", "alice"));
     }
 }

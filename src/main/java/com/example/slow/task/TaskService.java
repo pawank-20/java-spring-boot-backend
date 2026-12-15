@@ -1,11 +1,10 @@
+package com.example.slow.task;
 
-package com.example.slow;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class TaskService {
@@ -16,8 +15,6 @@ public class TaskService {
 
     public TaskService(TaskRepository taskRepository) {
         this.taskRepository = taskRepository;
-        // The constructor receives TaskRepository from Spring through dependency
-        // injection. You don't instantiate the repository yourself.
     }
 
     private void validateId(String id) {
@@ -27,10 +24,8 @@ public class TaskService {
     }
 
     public Task create(String title, String priority, String ownerUsername) {
-        Task task = new Task(null, title, priority, ownerUsername);// MongoDB generates tje ID when save() inserts the
-                                                                   // document.
-        Task savedTask = taskRepository.save(task);
-
+        // MongoDB generates the ID when save() inserts the document.
+        Task savedTask = taskRepository.save(new Task(null, title, priority, ownerUsername));
         log.info("Created task with id {}", savedTask.id);
         return savedTask;
     }
@@ -39,42 +34,23 @@ public class TaskService {
         return taskRepository.findAllByOwnerUsername(ownerUsername);
     }
 
+    /** @throws InvalidTaskIdException if the id is malformed
+     *  @throws TaskNotFoundException if no task with this id belongs to the owner */
     public Task findById(String id, String ownerUsername) {
         validateId(id);
-
         return taskRepository
                 .findByIdAndOwnerUsername(id, ownerUsername)
-                .orElse(null);
+                .orElseThrow(() -> new TaskNotFoundException(id));
     }
 
-    public Task update(
-            String id,
-            String title,
-            String priority,
-            String ownerUsername) {
-
+    public Task update(String id, String title, String priority, String ownerUsername) {
         Task task = findById(id, ownerUsername);
-
-        if (task == null) {
-            return null;
-        }
-
         task.title = title;
         task.priority = priority;
-
         return taskRepository.save(task);
-        // save(task) inserts a new document or updates the existing document when its
-        // ID is already set.
     }
 
-    public boolean delete(String id, String ownerUsername) {
-    Task task = findById(id, ownerUsername);
-
-    if (task == null) {
-        return false;
+    public void delete(String id, String ownerUsername) {
+        taskRepository.delete(findById(id, ownerUsername));
     }
-
-    taskRepository.delete(task);
-    return true;
-}
 }

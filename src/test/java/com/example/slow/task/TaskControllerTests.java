@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.task;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -52,5 +53,29 @@ class TaskControllerTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Title is required"));
     }
-}
 
+    @Test
+    @WithMockUser
+    void rejectsInvalidBodyOnUpdate() throws Exception {
+        mockMvc.perform(put("/tasks/507f1f77bcf86cd799439011").with(csrf())
+                .contentType("application/json")
+                .content("""
+                    {
+                        "title": "",
+                        "priority": "High"
+                    }
+                    """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Title is required"));
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsMalformedJson() throws Exception {
+        mockMvc.perform(post("/tasks").with(csrf())
+                .contentType("application/json")
+                .content("{ not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Malformed or missing request body"));
+    }
+}

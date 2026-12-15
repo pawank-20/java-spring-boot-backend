@@ -1,5 +1,7 @@
 
-package com.example.slow;
+package com.example.slow.config;
+
+import com.example.slow.auth.CookieJwtBearerTokenResolver;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -29,9 +31,12 @@ public class SecurityConfig {
     @Bean
     SecretKey jwtSecretKey(
             @Value("${app.jwt.secret}") String secret) {
-        return new SecretKeySpec(
-                secret.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                "HmacSHA256");
+        byte[] keyBytes = secret.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException(
+                    "app.jwt.secret (JWT_SECRET) must be at least 32 bytes for HS256");
+        }
+        return new SecretKeySpec(keyBytes, "HmacSHA256");
     }
 
     @Bean
@@ -46,13 +51,6 @@ public class SecurityConfig {
                 .build();
     }
 
-    /*
-     * 
-     * @Bean
-     * PasswordEncoder passwordEncoder() {
-     * return new BCryptPasswordEncoder();
-     * }
-     */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

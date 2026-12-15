@@ -32,3 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 roadmap.txt
+
+### Local secrets ###
+.env

@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.task;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
 

@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

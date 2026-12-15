@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.task;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.example.slow;
+package com.example.slow.common;
 
 import java.io.IOException;
 import java.util.UUID;

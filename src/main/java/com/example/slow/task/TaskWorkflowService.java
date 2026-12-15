@@ -1,5 +1,5 @@
 
-package com.example.slow;
+package com.example.slow.task;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
